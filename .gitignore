@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# raw data and generated outputs (not tracked)
+LSWMD.pkl
+*.pkl
+dataset/
+data/
+checkpoints/
+checkpoints_quick/
+.wafer-cache/
+ae_team_results/
+*.pt

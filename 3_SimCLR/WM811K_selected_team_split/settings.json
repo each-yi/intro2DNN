@@ -1,0 +1,37 @@
+{
+  "source": "LSWMD.pkl",
+  "sha256": "1d04fccb3dd3176b276878b926b20fead7e077c5751e4d353ea9741a5e7b5c65",
+  "rows": 811457,
+  "classes": [
+    "none",
+    "Center",
+    "Donut",
+    "Edge-Loc",
+    "Edge-Ring",
+    "Loc",
+    "Near-full",
+    "Random",
+    "Scratch"
+  ],
+  "input_size": 96,
+  "seed": 42,
+  "sampling_seed": 43,
+  "split_unit": "lot",
+  "target_fractions": [
+    0.8,
+    0.1,
+    0.1
+  ],
+  "ssl_cap": 10000,
+  "selected_method": "A",
+  "method_definitions": {
+    "A": "class cap 2000",
+    "B": "frequency proportional",
+    "C": "class balanced with availability limits"
+  },
+  "budgets": {
+    "5": 608,
+    "20": 2436,
+    "100": 12183
+  }
+}

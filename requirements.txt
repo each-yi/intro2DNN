@@ -1,0 +1,16 @@
+# Python 3.11+ (AE 노트북이 hashlib.file_digest 사용)
+# 실험에 사용한 버전: torch 2.11.0 / 2.14.1 (CUDA), torchvision 0.26.0, albumentations 2.0.8
+torch>=2.11
+torchvision>=0.26
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+Pillow
+opencv-python-headless
+albumentations==2.0.8
+tensorboard
+tqdm
+colorama
+jupyter

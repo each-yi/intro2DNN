@@ -1,0 +1,10 @@
+label,train_5,train_20,train_100
+none,100,400,2000
+Center,100,400,2000
+Donut,21,85,427
+Edge-Loc,100,400,2000
+Edge-Ring,100,400,2000
+Loc,100,400,2000
+Near-full,6,24,121
+Random,34,138,688
+Scratch,47,189,947
