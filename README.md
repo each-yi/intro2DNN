@@ -21,18 +21,6 @@ Test set: 17,021 wafers. Values are medians over 10 classification seeds (42–5
 
 With 5% labels (608 wafers), AE pretraining gives the largest gain. At 100% of the capped training pool, the supervised CNN had the highest median Macro-F1, while AE and SimCLR had higher median accuracy. At 5%, adding radius raised median CNN Macro-F1 from 0.4897 to 0.5102 but lowered median accuracy from 68.15% to 59.21%. In the separate two-channel control experiment, radius improved Macro-F1 for 5 of 10 seeds. The report has the full analysis.
 
-### SimCLR follow-up: cosine decay
-
-This follow-up is outside the common settings above. It replaces the constant fine-tuning learning rate with one warm-up epoch and cosine decay. The schedule was selected on validation Macro-F1. The table shows test results at 5% labels, as mean ± standard deviation over seeds 42–51.
-
-| Model | Learning rate | Macro-F1 | Accuracy |
-| --- | --- | ---: | ---: |
-| SimCLR | constant | 0.506 ± 0.076 | 0.647 ± 0.283 |
-| SimCLR | cosine | 0.631 ± 0.026 | 0.892 ± 0.027 |
-| From scratch (SimCLR pipeline) | cosine | 0.520 ± 0.027 | 0.656 ± 0.096 |
-
-With the same cosine schedule, SimCLR pretraining raised mean Macro-F1 by 0.112 over training from scratch. These numbers cannot be compared with the main table: it reports medians, and AE and the CNN baseline were not trained with this schedule.
-
 ## Folder structure
 
 ```
@@ -41,7 +29,7 @@ intro2DNN-main/
 ├── requirements.txt              Python dependencies
 ├── 1_CNN/
 │   ├── WM811K_CNN_Submission.ipynb   CNN baseline + radial experiments (train, evaluate, analyse)
-│   ├── results_only(1).zip           80 scores, 63 full prediction files (read by Section 8)
+│   ├── cnn_results.zip           80 scores, 63 full prediction files (read by Section 8)
 │   └── WM811K_selected_team_split/   shared split
 ├── 2_Autoencoder/
 │   ├── WM811K_Autoencoder.ipynb      AE pretraining, candidate selection, tuning, fine-tuning, analysis
@@ -50,11 +38,10 @@ intro2DNN-main/
     ├── README.md                     SimCLR details (Korean)
     ├── colab_simclr.ipynb            full SimCLR pipeline (executed on Colab T4)
     ├── colab_simclr_rotate.ipynb     optional rotation experiment (no saved outputs)
-    ├── edge_confusion_analysis.ipynb Edge-Ring vs Edge-Loc error analysis, cosine-decay follow-up
+    ├── edge_confusion_analysis.ipynb Edge-Ring vs Edge-Loc error analysis
     ├── process_wm811k.py             LSWMD.pkl -> PNG files using the shared split
     ├── run_simclr.py                 SimCLR pretraining
     ├── run_classification.py         fine-tuning / supervised training
-    ├── run_classification_sizeos.py  fine-tuning variants for edge_confusion_analysis.ipynb
     ├── summarize_results.py          per-seed and median/mean/std tables
     ├── visualize_results.py          figures (label efficiency, recall, confusion, t-SNE)
     ├── experiments/                  argument files for the three runs
@@ -104,7 +91,7 @@ All three pipelines use 96 × 96 inputs. CNN preserves the aspect ratio and zero
 
 **Review the archived results on CPU**
 
-1. Extract the outer project ZIP. Start Jupyter with `1_CNN/` as the current directory. Keep `results_only(1).zip` compressed, next to `WM811K_CNN_Submission.ipynb`. Python 3.11+, Jupyter, NumPy, pandas and Matplotlib suffice for review. Use the full requirements for training.
+1. Extract the outer project ZIP. Start Jupyter with `1_CNN/` as the current directory. Keep `cnn_results.zip` compressed, next to `WM811K_CNN_Submission.ipynb`. Python 3.11+, Jupyter, NumPy, pandas and Matplotlib suffice for review. Use the full requirements for training.
 2. Open the notebook in a fresh kernel, leave `TRAIN=False` and choose Run All. No GPU or raw wafer file is needed. Section 8 reports scores. Section 10 rebuilds the lot assignments from the original row IDs, labels and lots, checks all sampling flags, and reproduces the paired errors and confusion matrices. Check for the PASS line and the two matrices.
 3. Optional Figure 1 in Section 11 requires the original verified `LSWMD.pkl`. Set `SHOW_RAW=True` and point `source` to the file. The PNGs in the results archive are historical plots. The notebook recomputes its figures from the CSV files.
 
@@ -158,15 +145,7 @@ python visualize_results.py --checkpoint_root ./checkpoints --which best_f1
 2. Upload that zip and `LSWMD.pkl` (or a `dataset.zip` containing it) to `MyDrive/SimCLR/`.
 3. Open `colab_simclr.ipynb`, select a T4 GPU, and run all cells. Set `DATA_ZIP` to 'LSWMD.pkl' for a raw file or keep 'dataset.zip' for an archive. Finished runs are skipped when the notebook is re-run.
 
-`edge_confusion_analysis.ipynb` runs after `colab_simclr.ipynb`. It first studies the Edge-Ring vs Edge-Loc confusion at 5% labels, seed 42, on the validation set. It then tests changes to fine-tuning (oversampling, rotation, cosine decay) and confirms the selected cosine schedule on the test set with seeds 42–51.
-
-To run one seed of the cosine follow-up from the command line:
-
-```
-python run_classification.py @experiments/finetune_simclr.txt --label_ratio 5 --seed 42 \
-    --scheduler cosine --warmup_steps 1 --checkpoint_root ./checkpoints_cosine \
-    --pretrained_model_file ./checkpoints/wm811k/simclr/resnet.18/crop/RUN_ID/last_model.pt
-```
+`edge_confusion_analysis.ipynb` runs after `colab_simclr.ipynb`. It studies the Edge-Ring vs Edge-Loc confusion at 5% labels, seed 42, on the validation set.
 
 ## Not included
 
