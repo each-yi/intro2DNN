@@ -5,7 +5,7 @@ Team: 오현주, 조형록, 채인영.
 
 This project asks whether self-supervised pretraining on unlabeled wafer maps reduces the number of labels needed for WM-811K defect classification. It compares three methods on ResNet-18 backbones, a shared lot-disjoint split, and common supervised training settings:
 
-1. **Supervised CNN (baseline)**: ResNet-18 trained from scratch. Includes an extra experiment that adds a radial (distance-from-centre) input channel.
+1. **Supervised CNN (baseline)**: ResNet-18 trained from scratch. Includes an extra experiment that adds a radial (distance-from-center) input channel.
 2. **Convolutional Autoencoder (AE)**: reconstruction pretraining, then fine-tuning.
 3. **SimCLR**: contrastive pretraining (NT-Xent), then fine-tuning.
 
@@ -19,17 +19,33 @@ Test set: 17,021 wafers. Values are medians over 10 classification seeds (42–5
 | AE (z64, 8-epoch pretraining) | **0.613** | **0.698** | 0.758 | **0.888** | 0.926 | **0.951** |
 | SimCLR | 0.539 | 0.646 | 0.729 | 0.712 | **0.938** | 0.948 |
 
-With 5% labels (608 wafers), AE pretraining gives the largest gain. At 100% of the capped training pool, the supervised CNN had the highest median Macro-F1, while AE and SimCLR had higher median accuracy. At 5%, adding radius raised median CNN Macro-F1 from 0.4897 to 0.5102 but lowered median accuracy from 68.15% to 59.21%. In the separate two-channel control experiment, radius improved Macro-F1 for 5 of 10 seeds. The report has the full analysis.
+With 5% labels (608 wafers), AE pretraining gives the largest gain. At 100% of the capped training pool, the supervised CNN had the highest median Macro-F1, while AE and SimCLR had higher median accuracy. At 5%, adding radius raised median CNN Macro-F1 from 0.4897 to 0.5102 but lowered median accuracy from 68.15% to 59.21%. In the separate two-channel control experiment, radius improved Macro-F1 for 5 of 10 seeds. The project reports have the full analysis.
+
+### AE follow-up: longer pretraining
+
+Sections 13–17 of the AE notebook tune the pretraining settings on validation data. The selected 12-epoch encoder reached median test Macro-F1 scores of 0.634, 0.713 and 0.750 at 5%, 20% and 100% labels, with median accuracies of 0.877, 0.927 and 0.943. The main table keeps the original 8-epoch encoder.
+
+### SimCLR follow-up: cosine decay
+
+This follow-up is outside the common settings above. It replaces the constant fine-tuning learning rate with one warm-up epoch and cosine decay. The schedule was selected on validation Macro-F1. The table shows test results at 5% labels, over seeds 42–51. Means are shown with ± one standard deviation.
+
+| Model | Learning rate | Mean Macro-F1 | Median Macro-F1 | Mean accuracy |
+| --- | --- | ---: | ---: | ---: |
+| SimCLR | constant | 0.506 ± 0.076 | 0.539 | 0.647 ± 0.283 |
+| SimCLR | cosine | 0.631 ± 0.026 | 0.634 | 0.892 ± 0.027 |
+| From scratch (SimCLR pipeline) | cosine | 0.520 ± 0.027 | 0.519 | 0.656 ± 0.096 |
+
+With the same cosine schedule, SimCLR pretraining raised mean Macro-F1 by 0.112 over training from scratch. These numbers cannot be compared with the main table, because AE and the CNN baseline were not trained with this schedule.
 
 ## Folder structure
 
 ```
-intro2DNN-main/
+intro2DNN/
 ├── README.md                     this file
 ├── requirements.txt              Python dependencies
 ├── 1_CNN/
-│   ├── WM811K_CNN_Submission.ipynb   CNN baseline + radial experiments (train, evaluate, analyse)
-│   ├── cnn_results.zip           80 scores, 63 full prediction files (read by Section 8)
+│   ├── WM811K_CNN_Submission.ipynb   CNN baseline + radial experiments (train, evaluate, analyze)
+│   ├── cnn_results.zip               80 scores, 63 full prediction files (read by Section 8)
 │   └── WM811K_selected_team_split/   shared split
 ├── 2_Autoencoder/
 │   ├── WM811K_Autoencoder.ipynb      AE pretraining, candidate selection, tuning, fine-tuning, analysis
@@ -38,10 +54,11 @@ intro2DNN-main/
     ├── README.md                     SimCLR details (Korean)
     ├── colab_simclr.ipynb            full SimCLR pipeline (executed on Colab T4)
     ├── colab_simclr_rotate.ipynb     optional rotation experiment (no saved outputs)
-    ├── edge_confusion_analysis.ipynb Edge-Ring vs Edge-Loc error analysis
+    ├── edge_confusion_analysis.ipynb Edge-Ring vs Edge-Loc error analysis, cosine-decay follow-up
     ├── process_wm811k.py             LSWMD.pkl -> PNG files using the shared split
     ├── run_simclr.py                 SimCLR pretraining
     ├── run_classification.py         fine-tuning / supervised training
+    ├── run_classification_sizeos.py  fine-tuning variants for edge_confusion_analysis.ipynb
     ├── summarize_results.py          per-seed and median/mean/std tables
     ├── visualize_results.py          figures (label efficiency, recall, confusion, t-SNE)
     ├── experiments/                  argument files for the three runs
@@ -62,9 +79,9 @@ Expected SHA-256 for the original pickle when building the data from scratch:
 Shared split (`WM811K_selected_team_split/`):
 
 - Lot-disjoint train/val/test split (80/10/10). Nine classes: `none` plus 8 defect types.
-- Labelled training budgets: 5% = 608, 20% = 2,436, 100% = 12,183 wafers. The 100% pool caps each class at 2,000 wafers, and the smaller budgets are nested subsets of it.
-- Validation: 17,192 labelled wafers. Test: 17,021 labelled wafers.
-- SSL pretraining pool: 10,000 unlabelled wafers from training lots. AE and SimCLR use the same pool.
+- Labeled training budgets: 5% = 608, 20% = 2,436, 100% = 12,183 wafers. The 100% pool caps each class at 2,000 wafers, and the smaller budgets are nested subsets of it.
+- Validation: 17,192 labeled wafers. Test: 17,021 labeled wafers.
+- SSL pretraining pool: 10,000 unlabeled wafers from training lots. AE and SimCLR use the same pool.
 - `team_split.csv.gz` stores, for each row of `LSWMD.pkl`, its split and its membership flags. `settings.json` and `protocol.json` record the sampling and training settings.
 
 ## Environment
@@ -77,7 +94,7 @@ All runs used a CUDA GPU:
 
 | Part | Where it ran | Hardware | PyTorch |
 | --- | --- | --- | --- |
-| CNN | Kaggle | Tesla T4 | 2.11.0+cu130 |
+| CNN (17 of the 20 Experiment B runs used Colab) | Kaggle | Tesla T4 | 2.11.0+cu130 |
 | AE | Local Jupyter (Python 3.12) | RTX 4060 | 2.11.0+cu128 |
 | SimCLR | Google Colab | Tesla T4 | 2.14.1+cu130 |
 
@@ -85,7 +102,7 @@ All runs used a CUDA GPU:
 
 Common supervised settings for the main comparison (from scratch for CNN, fine-tuning for AE and SimCLR): Adam (lr 1e-3, no weight decay), batch 64, 15 epochs, no augmentation, seeds 42–51, and the checkpoint with the best validation Macro-F1.
 
-All three pipelines use 96 × 96 inputs. CNN preserves the aspect ratio and zero-pads the shorter dimension. AE and the SimCLR classification pipeline resize directly to 96 × 96. This difference can change the shape of non-square maps and limits attribution of performance differences to pretraining alone.
+All three pipelines use 96 × 96 inputs. CNN and AE encode background, passing dies and failed dies as 0, 0.5 and 1. SimCLR uses 0, 1 and 2. CNN preserves the aspect ratio and zero-pads the shorter dimension. AE and the SimCLR classification pipeline resize directly to 96 × 96. This difference can change the shape of non-square maps and limits attribution of performance differences to pretraining alone.
 
 ### 1. Supervised CNN (`1_CNN/`)
 
@@ -117,9 +134,9 @@ All three pipelines use 96 × 96 inputs. CNN preserves the aspect ratio and zero
 
 **What the notebook does:**
 
-- Sections 1–5: pretrain four AE candidates for 8 epochs each on the 10,000 unlabelled wafers. The candidates are latent sizes 32, 64 and 128, plus a denoising AE.
+- Sections 1–5: pretrain four AE candidates for 8 epochs each on the 10,000 unlabeled wafers. The candidates are latent sizes 32, 64 and 128, plus a denoising AE.
 - Sections 7–12: select a candidate by validation Macro-F1 at 5% and 20%. The selected candidate is clean-z64. Then fine-tune it with all 10 seeds and report test results, class recall, confusion matrices and PCA.
-- Sections 13–17: a local tuning pass over latent size, learning rate and pretraining length. It exports results in the same format as the SimCLR scripts.
+- Sections 13–17: a local tuning pass over latent size, learning rate and pretraining length, which selects 12 epochs. It exports results in the same format as the SimCLR scripts.
 
 The cache goes to `.wafer-cache/` and exported results go to `ae_team_results/`. Override these locations with `WM811K_CACHE` and `WM811K_TEAM_RESULTS`.
 
@@ -145,7 +162,15 @@ python visualize_results.py --checkpoint_root ./checkpoints --which best_f1
 2. Upload that zip and `LSWMD.pkl` (or a `dataset.zip` containing it) to `MyDrive/SimCLR/`.
 3. Open `colab_simclr.ipynb`, select a T4 GPU, and run all cells. Set `DATA_ZIP` to 'LSWMD.pkl' for a raw file or keep 'dataset.zip' for an archive. Finished runs are skipped when the notebook is re-run.
 
-`edge_confusion_analysis.ipynb` runs after `colab_simclr.ipynb`. It studies the Edge-Ring vs Edge-Loc confusion at 5% labels, seed 42, on the validation set.
+`edge_confusion_analysis.ipynb` runs after `colab_simclr.ipynb`. It first studies the Edge-Ring vs Edge-Loc confusion at 5% labels, seed 42, on the validation set. It then tests changes to fine-tuning (oversampling, rotation, cosine decay) and confirms the selected cosine schedule on the test set with seeds 42–51.
+
+To run one seed of the cosine follow-up from the command line:
+
+```
+python run_classification.py @experiments/finetune_simclr.txt --label_ratio 5 --seed 42 \
+    --scheduler cosine --warmup_steps 1 --checkpoint_root ./checkpoints_cosine \
+    --pretrained_model_file ./checkpoints/wm811k/simclr/resnet.18/crop/RUN_ID/last_model.pt
+```
 
 ## Not included
 
@@ -158,4 +183,7 @@ python visualize_results.py --checkpoint_root ./checkpoints --which best_f1
 2. Chen, T., Kornblith, S., Norouzi, M., & Hinton, G. (2020). A Simple Framework for Contrastive Learning of Visual Representations. *ICML*.
 3. Kahng, H., & Kim, S. B. (2021). Self-Supervised Representation Learning for Wafer Bin Map Defect Pattern Classification. *IEEE Transactions on Semiconductor Manufacturing*.
 4. He, K., Zhang, X., Ren, S., & Sun, J. (2016). Deep Residual Learning for Image Recognition. *CVPR*.
-5. hgkahng/WaPIRL: <https://github.com/hgkahng/WaPIRL> (MIT License).
+5. Yuan, W., Yan, J., & Piao, M. (2025). Position-Aware Self-Supervised Learning for Wafer Map Defect Pattern Recognition. *IEEE Transactions on Instrumentation and Measurement*.
+6. Wu, M.-J., Jang, J.-S. R., & Chen, J.-L. (2015). Wafer Map Failure Pattern Recognition and Similarity Ranking for Large-Scale Data Sets. *IEEE Transactions on Semiconductor Manufacturing*.
+7. Loshchilov, I., & Hutter, F. (2017). SGDR: Stochastic Gradient Descent with Warm Restarts. *ICLR*.
+8. hgkahng/WaPIRL: <https://github.com/hgkahng/WaPIRL> (MIT License).
